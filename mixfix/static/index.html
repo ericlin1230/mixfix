@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MixFix — Local AI Mix Restorer</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-dot"></div>
+        <div>
+          <h1>MixFix</h1>
+          <span class="subtitle">Local AI Stem-Based Mix Restorer</span>
+        </div>
+      </div>
+      <div class="sys-badges" id="sysBadges">
+        <span class="badge" id="hwBadge">Detecting hardware...</span>
+        <span class="badge" id="sepBadge">Checking separator...</span>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Left Column: Upload & Controls -->
+      <section class="card">
+        <h2>1. Input Track</h2>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept=".flac,.wav,.mp3,.ogg,.m4a,.aiff" hidden />
+          <div class="dropzone-icon">🎵</div>
+          <p class="dropzone-title">Drop a <strong>FLAC / WAV / MP3</strong> here</p>
+          <p class="dropzone-sub">Runs 100% locally on your machine — zero cloud uploads</p>
+          <div class="dropzone-actions">
+            <button class="btn btn-primary" id="browseBtn">Choose File</button>
+            <button class="btn btn-secondary" id="demoBtn">Try Synthetic Bad Mix</button>
+          </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <h2>2. Auto-Fix Presets &amp; Controls</h2>
+        <div class="preset-row" id="presetRow">
+          <button class="pill active" data-preset="balanced">Balanced Fix</button>
+          <button class="pill" data-preset="anime_unblur">⚡ Anime Un-Blur</button>
+          <button class="pill" data-preset="anime_vocal">✨ Anime Vocal</button>
+          <button class="pill" data-preset="vocal_forward">Vocal Forward</button>
+          <button class="pill" data-preset="punchy_club">Punchy Club</button>
+          <button class="pill" data-preset="warm_clean">Warm &amp; Clean</button>
+          <button class="pill" data-preset="suno_clean">AI Song Cleaner</button>
+          <button class="pill" data-preset="live_rescue">Live / Room Rescue</button>
+        </div>
+        <p class="preset-desc" id="presetDesc">All-around cleanup for muddy, unbalanced mixes</p>
+
+        <div class="sliders">
+          <label class="slider-item">
+            <div class="slider-header">
+              <span>Vocal Clarity &amp; Ducking</span>
+              <span class="val" id="valVocal">70%</span>
+            </div>
+            <input type="range" id="vocalClarity" min="0" max="100" value="70" />
+          </label>
+
+          <label class="slider-item">
+            <div class="slider-header">
+              <span>Drum Punch</span>
+              <span class="val" id="valDrum">65%</span>
+            </div>
+            <input type="range" id="drumPunch" min="0" max="100" value="65" />
+          </label>
+
+          <label class="slider-item">
+            <div class="slider-header">
+              <span>Mud Cleanup (200–500 Hz)</span>
+              <span class="val" id="valMud">75%</span>
+            </div>
+            <input type="range" id="mudCleanup" min="0" max="100" value="75" />
+          </label>
+
+          <label class="slider-item">
+            <div class="slider-header">
+              <span>De-Harsh / Fizz Cut (3.5–8 kHz)</span>
+              <span class="val" id="valHarsh">25%</span>
+            </div>
+            <input type="range" id="deHarsh" min="0" max="100" value="25" />
+          </label>
+
+          <label class="slider-item">
+            <div class="slider-header">
+              <span>De-Blur / Tighten Wash</span>
+              <span class="val" id="valBlur">15%</span>
+            </div>
+            <input type="range" id="deBlur" min="0" max="100" value="15" />
+          </label>
+
+          <label class="slider-item">
+            <div class="slider-header">
+              <span>Stereo Width (&gt;300 Hz)</span>
+              <span class="val" id="valWidth">65%</span>
+            </div>
+            <input type="range" id="stereoWidth" min="0" max="100" value="65" />
+          </label>
+
+          <label class="slider-item">
+            <div class="slider-header">
+              <span>Target Loudness</span>
+              <span class="val" id="valLufs">-14.0 LUFS</span>
+            </div>
+            <input type="range" id="targetLufs" min="-18" max="-9" step="0.5" value="-14" />
+          </label>
+
+          <label class="toggle-item">
+            <input type="checkbox" id="neuralRestore" checked />
+            <span>GPU Neural Un-Blur &amp; Apollo Restore (when installed)</span>
+          </label>
+        </div>
+
+        <button class="btn btn-accent full-width" id="remixBtn" disabled>
+          Re-Run Auto-Mix DSP (~2s, cached stems)
+        </button>
+      </section>
+
+      <!-- Right Column: Progress, A/B Player, Live Stems, Metrics -->
+      <section class="card workspace">
+        <div class="status-bar" id="statusBar">
+          <div class="status-text">
+            <strong id="trackName">No track loaded</strong>
+            <span id="stageLabel">Upload a FLAC/WAV or click "Try Synthetic Bad Mix"</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Loudness-Matched A/B Player -->
+        <div class="player-box" id="playerBox">
+          <div class="ab-header">
+            <div class="mode-switch">
+              <button class="mode-btn" data-mode="original" id="btnModeOrig">A · Original (Matched)</button>
+              <button class="mode-btn active" data-mode="fixed" id="btnModeFixed">B · Fixed Master</button>
+              <button class="mode-btn" data-mode="stems" id="btnModeStems">Live 4-Stem Mixer</button>
+            </div>
+            <div class="transport">
+              <button class="btn btn-primary" id="playBtn" disabled>▶ Play</button>
+              <span class="timecode" id="timecode">0:00 / 0:00</span>
+            </div>
+          </div>
+          <canvas id="waveCanvas" height="90"></canvas>
+          <p class="hint">Tip: Switch between <strong>A</strong> and <strong>B</strong> while playing — loudness is matched so you hear real mix improvements.</p>
+        </div>
+
+        <!-- Live Web Audio 4-Stem Sliders -->
+        <div class="stems-box" id="stemsBox">
+          <div class="stems-header">
+            <h3>Live 4-Stem Fine-Tune (Real-Time Web Audio, Zero GPU Cost)</h3>
+            <button class="btn btn-ghost" id="resetStemsBtn">Reset 0 dB</button>
+          </div>
+          <div class="stem-grid">
+            <div class="stem-strip" data-stem="vocals">
+              <span class="stem-label">🎤 Vocals</span>
+              <input type="range" class="stem-fader" data-stem="vocals" min="0" max="180" value="100" />
+              <span class="stem-val">100%</span>
+            </div>
+            <div class="stem-strip" data-stem="drums">
+              <span class="stem-label">🥁 Drums</span>
+              <input type="range" class="stem-fader" data-stem="drums" min="0" max="180" value="100" />
+              <span class="stem-val">100%</span>
+            </div>
+            <div class="stem-strip" data-stem="bass">
+              <span class="stem-label">🎸 Bass</span>
+              <input type="range" class="stem-fader" data-stem="bass" min="0" max="180" value="100" />
+              <span class="stem-val">100%</span>
+            </div>
+            <div class="stem-strip" data-stem="other">
+              <span class="stem-label">🎹 Other</span>
+              <input type="range" class="stem-fader" data-stem="other" min="0" max="180" value="100" />
+              <span class="stem-val">100%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Before vs After Metrics -->
+        <div class="metrics-grid" id="metricsGrid">
+          <div class="metric-card">
+            <span class="m-label">Loudness (LUFS)</span>
+            <span class="m-val" id="mLufs">—</span>
+          </div>
+          <div class="metric-card">
+            <span class="m-label">200–500 Hz Mud</span>
+            <span class="m-val" id="mMud">—</span>
+          </div>
+          <div class="metric-card">
+            <span class="m-label">Stereo Width</span>
+            <span class="m-val" id="mWidth">—</span>
+          </div>
+          <div class="metric-card">
+            <span class="m-label">Vocal vs Backing</span>
+            <span class="m-val" id="mVocal">—</span>
+          </div>
+          <div class="metric-card">
+            <span class="m-label">True Peak</span>
+            <span class="m-val" id="mPeak">—</span>
+          </div>
+        </div>
+
+        <ul class="actions-log" id="actionsLog"></ul>
+
+        <div class="export-row">
+          <a class="btn btn-primary disabled" id="dlFlac" download>⬇ Download 24-bit FLAC</a>
+          <a class="btn btn-secondary disabled" id="dlWav" download>⬇ Download WAV</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+[project]
+name = "mixfix"
+version = "0.1.0"
+description = "Local AI stem-based auto-mix and audio restorer"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

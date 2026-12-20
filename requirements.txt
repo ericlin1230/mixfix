@@ -1,0 +1,14 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.12
+numpy>=1.26.0
+scipy>=1.13.0
+soundfile>=0.12.1
+pedalboard>=0.9.16
+pyloudnorm>=0.1.1
+
+# Optional: Install for SOTA AI stem separation (BS-RoFormer / HTDemucs)
+# Pick one based on your hardware:
+#   pip install "audio-separator[gpu]"   # NVIDIA CUDA
+#   pip install "audio-separator[cpu]"   # CPU / Apple Silicon / DirectML
+#   pip install pywebview                # Optional native desktop window
