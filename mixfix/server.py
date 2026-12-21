@@ -21,7 +21,13 @@ from .restorer import find_apollo_dir
 from .separator import detect_hardware, has_audio_separator
 from .synthetic import write_demo_bad_mix_flac
 
-STATIC_DIR = Path(__file__).parent / "static"
+import sys
+
+STATIC_DIR = (
+    Path(getattr(sys, "_MEIPASS")) / "mixfix" / "static"
+    if hasattr(sys, "_MEIPASS")
+    else Path(__file__).parent / "static"
+)
 JOBS_ROOT = Path(tempfile.gettempdir()) / "mixfix_jobs"
 JOBS_ROOT.mkdir(parents=True, exist_ok=True)
 

@@ -10,21 +10,26 @@ When installed with GPU support, MixFix runs a 4-stage local pipeline:
 4. **Optional GPU Pass 4 — Apollo GAN Super-Resolution** ([JusperLee/Apollo](https://github.com/JusperLee/Apollo)): Reconstructs crisp waveforms and un-smears compressed/distorted audio (auto-detected if cloned to `~/.mixfix/Apollo` or `APOLLO_DIR`).
 5. **Deterministic Studio DSP Auto-Mix & Master**: LUFS vocal balancing, Trackspacer-style dynamic sidechain ducking, drum parallel compression + transient punch, 200–500 Hz mud cleanup, dynamic 3.5–8 kHz de-harshing & vocal de-essing, Mid-Side stereo widening, and `-14 LUFS` / `-1 dBTP` mastering.
 
-## Quick Start (Local GPU — Recommended for Best Results)
+## Easiest Way to Run (Zero Terminal Commands — Double-Click!)
+
+1. Click the green **Code → Download ZIP** button on GitHub and unzip the folder.
+2. Double-click the launcher for your OS:
+   - **Windows**: double-click **`start_windows.bat`**
+   - **macOS / Linux**: double-click **`start_mac_linux.command`**
+3. On the first launch, it automatically sets up the environment, detects your GPU (NVIDIA CUDA / Apple Silicon / DirectML), installs the AI stem separator, and opens the **MixFix Desktop Studio window** (drag-and-drop FLAC/WAV/MP3, A/B player, live 4-stem sliders, 8 presets).
+
+*(Want a standalone `.exe` / `.app` without even installing Python? Go to **Actions → Build Standalone Executables → Run workflow** on GitHub to download a prebuilt zip.)*
+
+---
+
+## Manual Setup (Developers)
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
-# Enable SOTA GPU Neural Separation + Neural De-Reverb:
-# NVIDIA CUDA:
-pip install "audio-separator[gpu]"
-# Apple Silicon (MPS) / AMD DirectML / CPU:
-pip install "audio-separator[cpu]"
-
-# Launch the local Web Studio (opens http://127.0.0.1:8765)
-python -m mixfix
+pip install "audio-separator[gpu]"   # or "audio-separator[cpu]" for Mac/DirectML
+python -m mixfix serve --window
 ```
 
 ### Optional: Enable Apollo GAN Super-Resolution (`waifu2x` for audio)

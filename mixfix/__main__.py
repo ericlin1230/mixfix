@@ -27,6 +27,7 @@ def main() -> None:
     serve_p.add_argument("--host", default="127.0.0.1")
     serve_p.add_argument("--port", type=int, default=8765)
     serve_p.add_argument("--no-browser", action="store_true", help="Do not auto-open browser")
+    serve_p.add_argument("--window", action="store_true", help="Open in a native desktop window (requires pywebview)")
 
     # `mixfix process input.flac -o output_dir`
     proc_p = sub.add_parser("process", help="Fix a single FLAC/WAV file from the CLI")
@@ -67,10 +68,29 @@ def main() -> None:
     host = getattr(args, "host", "127.0.0.1")
     port = getattr(args, "port", 8765)
     no_browser = getattr(args, "no_browser", False)
+    use_window = getattr(args, "window", False)
     url = f"http://{host}:{port}"
 
     print(f"MixFix Local Studio starting at {url}")
     print(f"Hardware: {detect_hardware()} | AI Separator installed: {has_audio_separator()}")
+
+    if use_window:
+        try:
+            import webview
+
+            server_thread = threading.Thread(
+                target=lambda: uvicorn.run(
+                    "mixfix.server:app", host=host, port=port, log_level="warning"
+                ),
+                daemon=True,
+            )
+            server_thread.start()
+            time.sleep(1.0)
+            webview.create_window("MixFix — Local AI Mix Restorer", url, width=1280, height=840)
+            webview.start()
+            return
+        except ImportError:
+            print("pywebview not installed; opening in default browser instead.")
 
     if not no_browser:
         def _open() -> None:
